@@ -162,6 +162,25 @@ to be a developer for any of this:
 adb install -r app/build/outputs/apk/debug/app-debug.apk
 ```
 
+### Demo light & UI snapshots (debug builds only)
+Debug builds offer an extra **"B54 Demo"** device in the Sensors scan. Pair it like a real
+light: it streams the same protocol messages, so every field and the reserve alert can be
+checked at the desk, without a light (and without riding it empty). Switch its state over adb:
+```bash
+adb shell am broadcast -a io.github.gitgeshizzle.karoob54.DEMO --es state reserve
+```
+States: `normal`, `low`, `max`, `charging`, `reserve`, `disconnected`, and `auto` (cycles
+through all). Release builds contain none of this code.
+
+`tools/ui-snapshots.sh` uses it for a semi-automatic UI check: with the Karoo on USB, the demo
+paired and a ride page with the B54 fields on screen, it steps through every state,
+screenshots the Karoo and compares each shot against `docs/ui-reference/` (status bar masked
+out). Needs ImageMagick 7 (`magick`).
+```bash
+tools/ui-snapshots.sh            # compare; exits 1 and writes diff images on a change
+tools/ui-snapshots.sh --update   # accept the current shots as the new references
+```
+
 ### Releases
 Releases are automated: push a tag `vX.Y.Z` and the release workflow builds the APK and
 publishes a GitHub Release with `KarooB54-vX.Y.Z.apk` attached. The app version
@@ -201,7 +220,9 @@ app/src/main/kotlin/io/github/gitgeshizzle/karoob54/
   data/ViewThrottle.kt   Redraw at most once per second (karoo-ext drops faster updates)
   data/LightMode.kt      Beam-mode labels + shared light state (unit-tested)
   data/LightReadings.kt  Shared readings state + formatting (unit-tested)
+app/src/debug/.../demo/  Demo light (debug only); app/src/release has a no-op stub
 app/src/test/...         JVM unit tests + Robolectric (permission flow)
+tools/ui-snapshots.sh    Semi-automatic screenshot check on a Karoo (demo light)
 ```
 
 ### License & contributing
