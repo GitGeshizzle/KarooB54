@@ -14,6 +14,7 @@ import io.github.gitgeshizzle.karoob54.data.RuntimeDataType
 import io.github.gitgeshizzle.karoob54.data.RuntimeModeDataType
 import io.github.gitgeshizzle.karoob54.data.TemperatureDataType
 import io.github.gitgeshizzle.karoob54.data.VoltageDataType
+import io.github.gitgeshizzle.karoob54.demo.DemoMode
 import io.hammerhead.karooext.KarooSystemService
 import io.hammerhead.karooext.extension.KarooExtension
 import io.hammerhead.karooext.internal.Emitter
@@ -25,6 +26,7 @@ import io.hammerhead.karooext.models.SystemNotification
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.launch
 import timber.log.Timber
 import java.util.concurrent.ConcurrentHashMap
@@ -77,6 +79,7 @@ class B54Extension : KarooExtension("b54", BuildConfig.VERSION_NAME) {
         karooSystem = KarooSystemService(applicationContext)
         bleManager = B54BleManager(applicationContext)
         settings = B54Settings(applicationContext)
+        DemoMode.install(applicationContext)
         serviceJob = CoroutineScope(Dispatchers.IO).launch {
             karooSystem.connect { connected ->
                 if (connected) {
@@ -123,14 +126,14 @@ class B54Extension : KarooExtension("b54", BuildConfig.VERSION_NAME) {
         Timber.d("startScan")
         val seen = java.util.Collections.synchronizedSet(mutableSetOf<String>())
         val nus = B54BleManager.NUS_SERVICE.toString()
+        if (DemoMode.ENABLED) emitter.onNext(light(DemoMode.ADDRESS, DemoMode.NAME).source)
         val job = CoroutineScope(Dispatchers.IO).launch {
             bleManager.scan().collect { s ->
                 val name = s.name
                 val isB54 = isB54ScanResult(name, s.serviceUuids, nus)
                 if (isB54 && seen.add(s.address)) {
                     Timber.i("B54 detected: ${s.address} ($name)")
-                    val light = devices.getOrPut(deviceUid(s.address)) { B54Light(bleManager, extension, s.address, name) }
-                    emitter.onNext(light.source)
+                    emitter.onNext(light(s.address, name).source)
                 }
             }
         }
@@ -140,10 +143,18 @@ class B54Extension : KarooExtension("b54", BuildConfig.VERSION_NAME) {
     override fun connectDevice(uid: String, emitter: Emitter<DeviceEvent>) {
         Timber.d("connectDevice $uid")
         val address = uid.substringAfter("${B54Light.PREFIX}-")
-        devices.getOrPut(uid) { B54Light(bleManager, extension, address, null) }.connect(emitter)
+        light(address, null).connect(emitter)
+    }
+
+    /** The light for [address]; the demo address gets the debug-only demo link instead of BLE. */
+    private fun light(address: String, name: String?): B54Light = devices.getOrPut(deviceUid(address)) {
+        val demo = DemoMode.ENABLED && address == DemoMode.ADDRESS
+        val link: (String) -> Flow<B54BleManager.Event> = if (demo) { _ -> DemoMode.events() } else bleManager::connect
+        B54Light(link, extension, address, name ?: DemoMode.NAME.takeIf { demo })
     }
 
     override fun onDestroy() {
+        DemoMode.uninstall(applicationContext)
         automation?.stop()
         automation = null
         reserveAlert?.stop()

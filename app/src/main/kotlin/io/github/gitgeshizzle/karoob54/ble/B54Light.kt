@@ -22,17 +22,19 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.launch
 
 /**
  * Represents a BLE-connected B54 as a Karoo "device".
  *
- * Uses [B54BleManager] (native Android BLE): connect, TX notify, 1 s "$l" keepalive.
+ * [link] is the connection — normally [B54BleManager.connect] (native Android BLE: connect,
+ * TX notify, 1 s "$l" keepalive); in debug builds the demo light can stand in for it.
  * Decodes the incoming $.. messages via [B54Protocol] and emits values for our data
  * fields. Read requests only.
  */
 class B54Light(
-    private val bleManager: B54BleManager,
+    private val link: (address: String) -> Flow<B54BleManager.Event>,
     private val extension: String,
     private val address: String,
     private val name: String?,
@@ -71,7 +73,7 @@ class B54Light(
     fun connect(emitter: Emitter<DeviceEvent>) {
         var searchingJob: Job? = null
         val job = scope.launch {
-            bleManager.connect(address).collect { event ->
+            link(address).collect { event ->
                 when (event) {
                     is B54BleManager.Event.Connected -> {
                         searchingJob?.cancel()
