@@ -31,6 +31,7 @@ import java.util.concurrent.ConcurrentHashMap
  * Karoo extension for the B54.
  *
  * - declares the data fields (battery, runtime, voltage, temperature, cycles)
+ * - shows a one-time in-ride alert when the light drops into reserve mode
  * - scans for the light via the Nordic UART Service
  * - connects on demand and streams the values
  */
@@ -40,6 +41,7 @@ class B54Extension : KarooExtension("b54", BuildConfig.VERSION_NAME) {
     private lateinit var bleManager: B54BleManager
     private lateinit var settings: B54Settings
     private var automation: LightAutomation? = null
+    private var reserveAlert: ReserveAlert? = null
     private var serviceJob: Job? = null
     private val devices = ConcurrentHashMap<String, B54Light>()
 
@@ -79,6 +81,9 @@ class B54Extension : KarooExtension("b54", BuildConfig.VERSION_NAME) {
                     // Ride-state / autolight automations (consume events once connected)
                     if (automation == null) {
                         automation = LightAutomation(karooSystem, bleManager, settings).also { it.start() }
+                    }
+                    if (reserveAlert == null) {
+                        reserveAlert = ReserveAlert(applicationContext, karooSystem).also { it.start() }
                     }
                     // Without BLE runtime permissions the scan finds nothing -> notify the user
                     if (!hasScanPermission()) {
@@ -136,6 +141,8 @@ class B54Extension : KarooExtension("b54", BuildConfig.VERSION_NAME) {
     override fun onDestroy() {
         automation?.stop()
         automation = null
+        reserveAlert?.stop()
+        reserveAlert = null
         serviceJob?.cancel()
         serviceJob = null
         if (::karooSystem.isInitialized) {

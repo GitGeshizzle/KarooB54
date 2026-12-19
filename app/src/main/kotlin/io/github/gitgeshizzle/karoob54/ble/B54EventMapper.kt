@@ -28,6 +28,8 @@ class B54EventMapper(
     private val onBeamMode: (String) -> Unit = {},
     /** Invoked with the 5-char info flags whenever a "$I" reply is decoded (default no-op). */
     private val onInfo: (String) -> Unit = {},
+    /** Invoked with the clamped battery % whenever a "$L" reply is decoded (default no-op). */
+    private val onBattery: (Double) -> Unit = {},
 ) {
 
     /** Last reported active beam mode — decides which $S value is the remaining runtime. */
@@ -38,6 +40,7 @@ class B54EventMapper(
             null -> emptyList()
             is B54Protocol.Reading.Battery -> {
                 val pct = reading.percent.coerceIn(0.0, 100.0)
+                onBattery(pct)
                 listOf(
                     dataPoint(BatteryDataType.TYPE_ID, pct),
                     OnBatteryStatus(BatteryStatus.fromPercentage(pct.roundToInt())),

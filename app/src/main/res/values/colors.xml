@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- In-ride alert shown once when the light enters reserve mode. -->
+    <color name="alert_reserve_background">#FFC62828</color>
+    <color name="alert_reserve_text">#FFFFFFFF</color>
+</resources>

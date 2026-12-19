@@ -35,6 +35,11 @@ below).
 The top three — **battery %**, **remaining runtime** and **light mode** — are the ones most
 worth putting on a ride screen; the rest are there if you want them.
 
+**Reserve alert:** when the battery is nearly empty the light switches itself into a reserve
+mode with a much longer runtime. The extension then shows a single alert ("B54 reserve mode —
+Battery critical", for 30 s) with a short beep, and the Light Mode field reads `RESERVE`.
+No repeats or blinking — reserve can last for hours.
+
 **Light Mode labels:**
 
 | Label | Meaning |
@@ -45,6 +50,8 @@ worth putting on a ride screen; the rest are there if you want them.
 | `HI·ECO` / `HI·STD` / `HI·PWR` | High beam — eco / standard / power |
 | `LO·M1`…`LO·M3` | Low beam, adaptive (MAX) brightness steps 1–3 |
 | `HI·M1`…`HI·M5` | High beam, adaptive (MAX) brightness steps 1–5 |
+| `RESERVE` | Low-battery reserve mode — the light switches to it on its own near empty; the runtime field then shows its (much longer) reserve runtime |
+| `CHARGE` | Charging (or charging paused: stalled / too hot / too cold) |
 
 (The adaptive `M` steps only appear if your light uses that mode; otherwise you just see the
 fixed presets above.)
@@ -168,6 +175,7 @@ app/src/main/kotlin/io/github/gitgeshizzle/karoob54/
   B54Settings.kt         Persisted automation toggles (shared with the service)
   MainActivity.kt        Settings screen: BLE permissions + automation toggles
   LightAutomation.kt     Pause-dim and ambient-autolight automations
+  ReserveAlert.kt        One-time in-ride alert on entering reserve mode (tracker unit-tested)
   B54Protocol.kt         ASCII protocol decoder + command builders (unit-tested)
   ble/B54BleManager.kt   Native android.bluetooth: scan-then-connect, notify, 1 Hz keepalive,
                          high connection priority, active reconnect on drop, command sending

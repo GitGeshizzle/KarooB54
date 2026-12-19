@@ -41,6 +41,13 @@ class B54EventMapperTest {
     }
 
     @Test
+    fun battery_reaches_the_callback() {
+        var battery: Double? = null
+        B54EventMapper(extension, sourceId, onBattery = { battery = it }).map("\$L12800") // 50 %
+        assertEquals(50.0, battery!!, 1e-6)
+    }
+
+    @Test
     fun runtime_is_ignored_until_its_mode_is_active() {
         val m = mapper()
         // No active beam yet -> runtime reply is dropped.

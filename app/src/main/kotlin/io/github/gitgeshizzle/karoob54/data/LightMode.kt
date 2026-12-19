@@ -21,11 +21,14 @@ object LightMode {
     const val DASH = "—"
 
     /**
-     * Compact label for a beam code. Presets and the adaptive MAX steps are mapped; any other
-     * code (standby/charge states) is shown raw so a first ride reveals what the light emits.
-     * null (disconnected / unknown) -> [DASH].
+     * Compact label for a beam code. Presets, the adaptive MAX steps and the reserve state are
+     * mapped; any other code (standby/charge states) is shown raw so a ride reveals what the
+     * light emits. null (disconnected / unknown) -> [DASH].
+     *
+     * Codes are case-sensitive: uppercase letters are MAX steps, lowercase letters are states
+     * (e.g. "r" reserve, "c"/"h"/"l" charging), so "l" must not be read as "L" (HI·M5).
      */
-    fun label(code: String?): String = when (code?.uppercase()) {
+    fun label(code: String?): String = when (code) {
         null, "" -> DASH
         "0" -> "OFF"
         "1" -> "LO·ECO"
@@ -34,6 +37,9 @@ object LightMode {
         "4" -> "HI·STD"
         "5" -> "HI·PWR"
         "6" -> "DAY"
+        RESERVE -> "RESERVE"
+        // Charging, and charging paused: stalled / too hot / too cold.
+        "c", "p", "h", "l" -> "CHARGE"
         "A" -> "LO·M1"
         "B" -> "LO·M2"
         "C" -> "LO·M3"
@@ -48,6 +54,9 @@ object LightMode {
     /** A stable numeric value for the stream, so Karoo marks the field live. */
     fun index(code: String?): Double = (code?.firstOrNull()?.code ?: 0).toDouble()
 
+    /** State the light switches itself to near empty, with its own long runtime ("$Sr"). */
+    const val RESERVE = "r"
+
     /** The lowest on-stage the pause automation dims to (LO·ECO). */
     const val LOWEST_ON = "1"
 
@@ -56,7 +65,7 @@ object LightMode {
     private val DIMMABLE = setOf("2", "3", "4", "5", "A", "B", "C", "H", "I", "J", "K", "L")
 
     /** Whether the pause automation should dim from [code] (i.e. it is brighter than lowest). */
-    fun isDimmable(code: String?): Boolean = code?.uppercase() in DIMMABLE
+    fun isDimmable(code: String?): Boolean = code in DIMMABLE
 }
 
 /** App-wide holder for the active beam code: written by the BLE layer, read by the field. */
