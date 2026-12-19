@@ -72,6 +72,13 @@ jobs:
       - name: Rename APK to KarooB54-<tag>.apk
         run: cp app/build/outputs/apk/release/app-release.apk "KarooB54-${GITHUB_REF_NAME}.apk"
 
+      - name: Release notes from CHANGELOG.md
+        # Fails the release if CHANGELOG.md has no "## <tag>" section (see tools/release-notes.sh).
+        run: |
+          tools/release-notes.sh "${GITHUB_REF_NAME}" > release-notes.md
+          tools/release-notes.sh "${GITHUB_REF_NAME}" --plain > release-notes.txt
+          cat release-notes.txt
+
       - name: Generate manifest.json
         # The Karoo reads this (via MANIFEST_URL in AndroidManifest.xml) to offer updates.
         # latestVersionCode MUST match the APK's versionCode (see app/build.gradle.kts:
@@ -82,16 +89,19 @@ jobs:
           IFS='.' read -r MAJOR MINOR PATCH <<< "${VERSION%%-*}"
           VERSION_CODE=$(( ${MAJOR:-0} * 10000 + ${MINOR:-0} * 100 + ${PATCH:-0} ))
           REPO_URL="https://github.com/${GITHUB_REPOSITORY}"
+          RAW_URL="https://raw.githubusercontent.com/${GITHUB_REPOSITORY}/main"
           jq -n \
             --arg label "KarooB54" \
             --arg packageName "io.github.gitgeshizzle.karoob54" \
             --arg latestApkUrl "${REPO_URL}/releases/download/${TAG}/KarooB54-${TAG}.apk" \
             --arg latestVersion "${VERSION}" \
             --argjson latestVersionCode "${VERSION_CODE}" \
-            --arg iconUrl "https://raw.githubusercontent.com/${GITHUB_REPOSITORY}/main/docs/icon.png" \
+            --arg iconUrl "${RAW_URL}/docs/icon.png" \
             --arg developer "GitGeshizzle" \
-            --arg description "Shows your Supernova B54 bike-light battery, remaining runtime, voltage, temperature and charge cycles as Karoo data fields over BLE (read-only)." \
-            '{label:$label, packageName:$packageName, latestApkUrl:$latestApkUrl, latestVersion:$latestVersion, latestVersionCode:$latestVersionCode, iconUrl:$iconUrl, developer:$developer, description:$description}' \
+            --arg description "Shows your Supernova B54 bike light on the Karoo: battery %, remaining runtime, light mode, voltage, temperature and charge cycles as ride data fields, including combined fields (runtime + battery, runtime + mode). Alerts you once when the light switches to its low-battery reserve mode. Optional: dim the light while the ride is paused, keep the light's ambient autolight on. Connects over Bluetooth." \
+            --rawfile releaseNotes release-notes.txt \
+            --argjson screenshotUrls "[\"${RAW_URL}/docs/karoo-datafields.png\", \"${RAW_URL}/docs/karoo-reserve-alert.png\", \"${RAW_URL}/docs/karoo-settings.png\"]" \
+            '{label:$label, packageName:$packageName, latestApkUrl:$latestApkUrl, latestVersion:$latestVersion, latestVersionCode:$latestVersionCode, iconUrl:$iconUrl, developer:$developer, description:$description, releaseNotes:($releaseNotes | rtrimstr("\n")), screenshotUrls:$screenshotUrls}' \
             > manifest.json
           cat manifest.json
 
@@ -103,4 +113,5 @@ jobs:
             "KarooB54-${GITHUB_REF_NAME}.apk" \
             manifest.json \
             --title "${GITHUB_REF_NAME}" \
+            --notes-file release-notes.md \
             --generate-notes

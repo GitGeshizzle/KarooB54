@@ -185,12 +185,18 @@ tools/ui-snapshots.sh --update   # accept the current shots as the new reference
 Releases are automated: push a tag `vX.Y.Z` and the release workflow builds the APK and
 publishes a GitHub Release with `KarooB54-vX.Y.Z.apk` attached. The app version
 (`versionName`/`versionCode`) is derived from the tag, so nothing needs to be bumped by hand.
+
+Before tagging, add a `## vX.Y.Z` section to [`CHANGELOG.md`](CHANGELOG.md) — the release
+fails without one. It becomes the top of the GitHub release notes (followed by the generated
+list of PRs) and the release notes the Karoo shows with the update
+(`tools/release-notes.sh vX.Y.Z --plain` previews that text).
 ```bash
-git tag v0.1.0
-git push origin v0.1.0
+git tag v1.0.2
+git push origin v1.0.2
 ```
 The release also publishes a `manifest.json` asset; the Karoo reads it (via `MANIFEST_URL`)
-to offer in-app updates when a newer release is available.
+to offer in-app updates when a newer release is available. Besides the version it carries
+the app description, the release notes and the screenshots from `docs/`.
 
 ### How it works
 KarooB54 talks to the light over the Nordic UART Service using short ASCII messages, and
