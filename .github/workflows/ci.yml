@@ -41,4 +41,5 @@ jobs:
         env:
           GITHUB_USER: GitGeshizzle
           GITHUB_TOKEN: ${{ secrets.GH_PACKAGES_TOKEN }}
-        run: ./gradlew :app:test :app:assembleDebug --no-daemon
+        # assembleRelease too: release-only sources (e.g. the demo stub in src/release) must compile.
+        run: ./gradlew :app:test :app:assembleDebug :app:assembleRelease --no-daemon
