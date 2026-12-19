@@ -9,7 +9,9 @@ import io.github.gitgeshizzle.karoob54.ble.isB54ScanResult
 import io.github.gitgeshizzle.karoob54.data.BatteryDataType
 import io.github.gitgeshizzle.karoob54.data.CyclesDataType
 import io.github.gitgeshizzle.karoob54.data.LightModeDataType
+import io.github.gitgeshizzle.karoob54.data.RuntimeBatteryDataType
 import io.github.gitgeshizzle.karoob54.data.RuntimeDataType
+import io.github.gitgeshizzle.karoob54.data.RuntimeModeDataType
 import io.github.gitgeshizzle.karoob54.data.TemperatureDataType
 import io.github.gitgeshizzle.karoob54.data.VoltageDataType
 import io.hammerhead.karooext.KarooSystemService
@@ -30,7 +32,8 @@ import java.util.concurrent.ConcurrentHashMap
 /**
  * Karoo extension for the B54.
  *
- * - declares the data fields (battery, runtime, voltage, temperature, cycles)
+ * - declares the data fields (battery, runtime, light mode, combined runtime fields,
+ *   voltage, temperature, cycles)
  * - shows a one-time in-ride alert when the light drops into reserve mode
  * - scans for the light via the Nordic UART Service
  * - connects on demand and streams the values
@@ -50,6 +53,8 @@ class B54Extension : KarooExtension("b54", BuildConfig.VERSION_NAME) {
             BatteryDataType(extension),
             RuntimeDataType(extension),
             LightModeDataType(extension),
+            RuntimeBatteryDataType(extension),
+            RuntimeModeDataType(extension),
             VoltageDataType(extension),
             TemperatureDataType(extension),
             CyclesDataType(extension),

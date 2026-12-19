@@ -7,7 +7,7 @@
     <DataType
         description="@string/battery_description"
         displayName="@string/battery_name"
-        graphical="false"
+        graphical="true"
         icon="@drawable/ic_b54"
         typeId="battery" />
     <DataType
@@ -23,21 +23,33 @@
         icon="@drawable/ic_b54"
         typeId="lightmode" />
     <DataType
+        description="@string/runtime_battery_description"
+        displayName="@string/runtime_battery_name"
+        graphical="true"
+        icon="@drawable/ic_b54"
+        typeId="runtime_battery" />
+    <DataType
+        description="@string/runtime_mode_description"
+        displayName="@string/runtime_mode_name"
+        graphical="true"
+        icon="@drawable/ic_b54"
+        typeId="runtime_mode" />
+    <DataType
         description="@string/voltage_description"
         displayName="@string/voltage_name"
-        graphical="false"
+        graphical="true"
         icon="@drawable/ic_b54"
         typeId="voltage" />
     <DataType
         description="@string/temperature_description"
         displayName="@string/temperature_name"
-        graphical="false"
+        graphical="true"
         icon="@drawable/ic_b54"
         typeId="temperature" />
     <DataType
         description="@string/cycles_description"
         displayName="@string/cycles_name"
-        graphical="false"
+        graphical="true"
         icon="@drawable/ic_b54"
         typeId="cycles" />
     <BonusAction

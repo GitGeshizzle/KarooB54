@@ -1,8 +1,7 @@
 package io.github.gitgeshizzle.karoob54.data
 
 import android.content.Context
-import android.content.res.Configuration
-import android.graphics.Color
+import android.view.Gravity
 import android.widget.RemoteViews
 import io.github.gitgeshizzle.karoob54.R
 import io.hammerhead.karooext.extension.DataTypeImpl
@@ -16,59 +15,98 @@ import io.hammerhead.karooext.models.ViewConfig
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
+import kotlin.math.roundToInt
 
 /**
  * Data-field definitions for the B54 extension.
  *
- * For plain numeric values an empty [DataTypeImpl] is enough — the values are streamed
- * from the device (see B54Light) and rendered by Karoo in the standard numeric view.
+ * Every field is graphical so it can drop the Karoo header (the long names wrapped and ate
+ * half a small field) and carry its unit instead — see [FieldStyle]. The recorded values still
+ * come from the device stream (see B54Light); the views read the shared [LightReadingsState].
  */
 
-class BatteryDataType(extension: String) : DataTypeImpl(extension, TYPE_ID) {
+/**
+ * A single reading with its unit, e.g. "80%" or "12.1V", auto-sized to the field.
+ */
+abstract class ValueDataType(extension: String, typeId: String) : DataTypeImpl(extension, typeId) {
+
+    /** The formatted value with unit, from the shared state. */
+    protected abstract fun text(): Flow<CharSequence>
+
+    /** Placeholder for the page editor preview. */
+    protected abstract val preview: CharSequence
+
+    override fun startView(context: Context, config: ViewConfig, emitter: ViewEmitter) {
+        emitter.onNext(UpdateGraphicConfig(showHeader = false))
+        val style = FieldStyle(context, config)
+        val scope = CoroutineScope(Dispatchers.Main + SupervisorJob())
+        scope.launch {
+            val texts = if (config.preview) {
+                flowOf(preview)
+            } else {
+                text().distinctUntilChanged { a, b -> a.toString() == b.toString() }
+            }
+            texts.collectThrottled { text ->
+                val views = RemoteViews(context.packageName, R.layout.value_view)
+                style.applyIcon(views)
+                views.setInt(R.id.value_text, "setGravity", style.horizontal or Gravity.CENTER_VERTICAL)
+                views.setTextViewText(R.id.value_text, text)
+                views.setTextColor(R.id.value_text, style.textColor)
+                emitter.updateView(views)
+            }
+        }
+        emitter.setCancellable { scope.cancel() }
+    }
+}
+
+class BatteryDataType(extension: String) : ValueDataType(extension, TYPE_ID) {
+    override fun text() = LightReadingsState.battery.map {
+        FieldStyle.withUnit(it?.roundToInt()?.toString(), "%")
+    }
+
+    override val preview = FieldStyle.withUnit("80", "%")
+
     companion object { const val TYPE_ID = "battery" }
 }
 
-/**
- * Remaining runtime, shown as H:MM.
- *
- * Karoo has no generic "duration without seconds" formatter, so we borrow the formatter of
- * a context-neutral H:MM time type — [DataType.Type.TIME_TO_SUNSET] — via
- * [UpdateGraphicConfig.formatDataTypeId]. It formats OUR own streamed value (in ms; see
- * B54Light), not the actual sunset time; only the number format is borrowed, while the
- * field keeps its own name and icon.
- *
- * Alternatives don't fit: ELAPSED_TIME adds seconds; workout and navigation duration types
- * render 0 outside their context.
- */
-class RuntimeDataType(extension: String) : DataTypeImpl(extension, TYPE_ID) {
-    override fun startView(context: Context, config: ViewConfig, emitter: ViewEmitter) {
-        val job = CoroutineScope(Dispatchers.IO).launch {
-            emitter.onNext(
-                UpdateGraphicConfig(
-                    formatDataTypeId = DataType.Type.TIME_TO_SUNSET,
-                    showHeader = true,
-                ),
-            )
-            awaitCancellation()
-        }
-        emitter.setCancellable { job.cancel() }
-    }
+/** Remaining runtime in the active mode, as H:MM with an "h" unit. */
+class RuntimeDataType(extension: String) : ValueDataType(extension, TYPE_ID) {
+    override fun text() = LightReadingsState.runtimeMinutes.map { FieldStyle.runtimeWithUnit(it) }
+
+    override val preview = FieldStyle.runtimeWithUnit(300)
 
     companion object { const val TYPE_ID = "runtime" }
 }
 
-class VoltageDataType(extension: String) : DataTypeImpl(extension, TYPE_ID) {
+class VoltageDataType(extension: String) : ValueDataType(extension, TYPE_ID) {
+    override fun text() = LightReadingsState.voltage.map {
+        FieldStyle.withUnit(it?.let(LightReadingsFormat::voltage), "V")
+    }
+
+    override val preview = FieldStyle.withUnit("12.1", "V")
+
     companion object { const val TYPE_ID = "voltage" }
 }
 
-class TemperatureDataType(extension: String) : DataTypeImpl(extension, TYPE_ID) {
+class TemperatureDataType(extension: String) : ValueDataType(extension, TYPE_ID) {
+    override fun text() = LightReadingsState.temperature.map { FieldStyle.withUnit(it?.toString(), "°C") }
+
+    override val preview = FieldStyle.withUnit("25", "°C")
+
     companion object { const val TYPE_ID = "temperature" }
 }
 
-class CyclesDataType(extension: String) : DataTypeImpl(extension, TYPE_ID) {
+class CyclesDataType(extension: String) : ValueDataType(extension, TYPE_ID) {
+    override fun text() = LightReadingsState.cycles.map { FieldStyle.withUnit(it?.toString(), " cycles") }
+
+    override val preview = FieldStyle.withUnit("12", " cycles")
+
     companion object { const val TYPE_ID = "cycles" }
 }
 
@@ -78,7 +116,7 @@ class CyclesDataType(extension: String) : DataTypeImpl(extension, TYPE_ID) {
  *
  * Both the stream and the view read [LightModeState], an app-wide flow the BLE layer updates
  * from the light's "$B" replies (not per-device DataPoint routing — the view config has no
- * source). Text colour follows the Karoo day/night theme so it stays legible on either.
+ * source). Styled via [FieldStyle]: no header, small B54 icon, theme colour, user alignment.
  */
 class LightModeDataType(extension: String) : DataTypeImpl(extension, TYPE_ID) {
     override fun startStream(emitter: Emitter<StreamState>) {
@@ -103,16 +141,17 @@ class LightModeDataType(extension: String) : DataTypeImpl(extension, TYPE_ID) {
     }
 
     override fun startView(context: Context, config: ViewConfig, emitter: ViewEmitter) {
-        emitter.onNext(UpdateGraphicConfig(showHeader = true))
-        val night = (context.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) ==
-            Configuration.UI_MODE_NIGHT_YES
-        val textColor = if (night) Color.WHITE else Color.BLACK
+        emitter.onNext(UpdateGraphicConfig(showHeader = false))
+        val style = FieldStyle(context, config)
         val scope = CoroutineScope(Dispatchers.Main + SupervisorJob())
         scope.launch {
-            LightModeState.code.collect { code ->
+            val codes = if (config.preview) flowOf("2") else LightModeState.code
+            codes.collectThrottled { code ->
                 val views = RemoteViews(context.packageName, R.layout.light_mode_view)
+                style.applyIcon(views)
+                views.setInt(R.id.light_mode_text, "setGravity", style.horizontal or Gravity.CENTER_VERTICAL)
                 views.setTextViewText(R.id.light_mode_text, LightMode.label(code))
-                views.setTextColor(R.id.light_mode_text, textColor)
+                views.setTextColor(R.id.light_mode_text, style.textColor)
                 emitter.updateView(views)
             }
         }

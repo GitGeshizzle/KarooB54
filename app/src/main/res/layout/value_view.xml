@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Custom data-field view for a single reading with its unit (e.g. "12.1V"),
+     auto-sized to the field. No Karoo header; the small B54 icon identifies the field.
+     Colour, alignment and icon corner are set at runtime. -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:padding="4dp">
+
+    <include layout="@layout/field_icons" />
+
+    <TextView
+        android:id="@+id/value_text"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:layout_marginVertical="8dp"
+        android:autoSizeMaxTextSize="96sp"
+        android:autoSizeMinTextSize="10sp"
+        android:autoSizeTextType="uniform"
+        android:gravity="center_vertical|end"
+        android:includeFontPadding="false"
+        android:maxLines="1"
+        android:text="—"
+        android:textStyle="bold"
+        tools:ignore="HardcodedText"
+        tools:targetApi="o" />
+
+</FrameLayout>

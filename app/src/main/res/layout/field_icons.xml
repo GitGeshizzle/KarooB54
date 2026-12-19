@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The small B54 icon that replaces the Karoo field header on our graphical fields. Two
+     copies; the view shows the one in the corner opposite to the text alignment. -->
+<merge xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <ImageView
+        android:id="@+id/field_icon_start"
+        android:layout_width="18dp"
+        android:layout_height="18dp"
+        android:layout_gravity="top|start"
+        android:contentDescription="@null"
+        android:src="@drawable/ic_b54" />
+
+    <ImageView
+        android:id="@+id/field_icon_end"
+        android:layout_width="18dp"
+        android:layout_height="18dp"
+        android:layout_gravity="top|end"
+        android:contentDescription="@null"
+        android:src="@drawable/ic_b54"
+        android:visibility="gone" />
+
+</merge>

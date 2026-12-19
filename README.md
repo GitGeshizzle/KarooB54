@@ -26,19 +26,27 @@ below).
 | Field | Unit | Description |
 |---|---|---|
 | B54 Battery | % | Charge level |
-| B54 Runtime | min | Remaining runtime in the active beam mode |
+| B54 Runtime | h | Remaining runtime in the active beam mode (H:MM) |
 | B54 Light Mode | — | Active beam mode as a compact label (`LO·STD`, `HI·PWR`, `DAY`, …) |
+| B54 Runtime + Battery | H:MM / % | Remaining runtime large, battery % small below — two values in one field |
+| B54 Runtime + Mode | H:MM / — | Remaining runtime large, active light mode small below |
 | B54 Voltage | V | Battery voltage |
 | B54 Temperature | °C | Battery temperature |
-| B54 Cycles | count | Charge cycle count |
+| B54 Cycles | cycles | Charge cycle count |
+
+All fields show their unit next to the value and a small B54 icon instead of a title line,
+so the value gets the room — even in a small half-width field.
 
 The top three — **battery %**, **remaining runtime** and **light mode** — are the ones most
-worth putting on a ride screen; the rest are there if you want them.
+worth putting on a ride screen; the two combined fields save a slot by showing runtime together
+with battery % or the light mode. The rest are there if you want them.
 
 **Reserve alert:** when the battery is nearly empty the light switches itself into a reserve
 mode with a much longer runtime. The extension then shows a single alert ("B54 reserve mode —
 Battery critical", for 30 s) with a short beep, and the Light Mode field reads `RESERVE`.
 No repeats or blinking — reserve can last for hours.
+
+![The one-time reserve alert on a Karoo ride screen](docs/karoo-reserve-alert.png)
 
 **Light Mode labels:**
 
@@ -56,9 +64,14 @@ No repeats or blinking — reserve can last for hours.
 (The adaptive `M` steps only appear if your light uses that mode; otherwise you just see the
 fixed presets above.)
 
-Here all fields are shown at once for demonstration:
+A ride page with B54 Battery and B54 Runtime + Mode next to the Karoo's own fields:
 
 ![KarooB54 data fields on a Karoo ride screen](docs/karoo-datafields.png)
+
+> **Updating from 0.2.x:** B54 Battery, Voltage, Temperature and Cycles are now drawn by
+> the extension (with units, without title). The Karoo only picks that up for newly added
+> fields — remove these fields from your pages and add them again once after updating,
+> otherwise the old and new value overlap.
 
 ---
 
@@ -182,8 +195,12 @@ app/src/main/kotlin/io/github/gitgeshizzle/karoob54/
   ble/B54Light.kt        Device: wires BLE events to the mapper
   ble/B54EventMapper.kt  Decoded messages -> Karoo data points (stateful, unit-tested)
   ble/B54ScanFilter.kt   B54 scan-match rule (unit-tested)
-  data/B54DataTypes.kt   The six data-field definitions
+  data/B54DataTypes.kt   Single-value fields (value + unit) and the Light Mode field
+  data/CombinedDataTypes.kt  Runtime + battery / runtime + mode fields
+  data/FieldStyle.kt     Shared field look: no header, B54 icon, units, theme, alignment
+  data/ViewThrottle.kt   Redraw at most once per second (karoo-ext drops faster updates)
   data/LightMode.kt      Beam-mode labels + shared light state (unit-tested)
+  data/LightReadings.kt  Shared readings state + formatting (unit-tested)
 app/src/test/...         JVM unit tests + Robolectric (permission flow)
 ```
 

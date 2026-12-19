@@ -41,10 +41,41 @@ class B54EventMapperTest {
     }
 
     @Test
-    fun battery_reaches_the_callback() {
+    fun battery_and_active_runtime_reach_the_callbacks() {
         var battery: Double? = null
-        B54EventMapper(extension, sourceId, onBattery = { battery = it }).map("\$L12800") // 50 %
+        var runtime: Int? = null
+        val m = B54EventMapper(extension, sourceId, onBattery = { battery = it }, onRuntime = { runtime = it })
+        m.map("\$L12800") // 50 %
+        m.map("\$Sr00000150") // reserve runtime, not active yet -> ignored
+        m.map("\$Br")
+        m.map("\$Sr00000150")
         assertEquals(50.0, battery!!, 1e-6)
+        assertEquals(150, runtime)
+    }
+
+    @Test
+    fun mode_change_clears_the_runtime_until_the_new_one_arrives() {
+        val runtimes = mutableListOf<Int?>()
+        val m = B54EventMapper(extension, sourceId, onRuntime = { runtimes += it })
+        m.map("\$B2")
+        m.map("\$S200000300")
+        m.map("\$B2") // same mode again: keep
+        m.map("\$Bc") // charging: no runtime for this mode
+        assertEquals(listOf(null, 300, null), runtimes)
+    }
+
+    @Test
+    fun voltage_temperature_cycles_reach_the_callbacks() {
+        var v: Double? = null
+        var t: Int? = null
+        var c: Int? = null
+        val m = B54EventMapper(extension, sourceId, onVoltage = { v = it }, onTemperature = { t = it }, onCycles = { c = it })
+        m.map("\$Q12100")
+        m.map("\$G+025")
+        m.map("\$Y0012")
+        assertEquals(12.1, v!!, 1e-6)
+        assertEquals(25, t)
+        assertEquals(12, c)
     }
 
     @Test
