@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Custom data-field view for the combined fields: a large primary value (remaining runtime)
+     with a small secondary line below (battery % or light mode). No Karoo header — the long
+     field names wrapped to two lines and ate half of a small field; a small B54 icon in the
+     corner identifies the field instead, the values carry their units. Each line gets a fixed
+     share of the height and auto-sizes its text, so both fit any field size. Colour,
+     alignment and which corner the icon sits in are set at runtime. -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:padding="4dp">
+
+    <include layout="@layout/field_icons" />
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:orientation="vertical">
+
+        <TextView
+            android:id="@+id/combined_primary"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="68"
+            android:autoSizeMaxTextSize="96sp"
+            android:autoSizeMinTextSize="10sp"
+            android:autoSizeTextType="uniform"
+            android:gravity="bottom|end"
+            android:includeFontPadding="false"
+            android:maxLines="1"
+            android:text="—"
+            android:textStyle="bold"
+            tools:ignore="HardcodedText"
+            tools:targetApi="o" />
+
+        <TextView
+            android:id="@+id/combined_secondary"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="32"
+            android:autoSizeMaxTextSize="40sp"
+            android:autoSizeMinTextSize="8sp"
+            android:autoSizeTextType="uniform"
+            android:gravity="top|end"
+            android:includeFontPadding="false"
+            android:maxLines="1"
+            android:text="—"
+            tools:ignore="HardcodedText"
+            tools:targetApi="o" />
+    </LinearLayout>
+
+</FrameLayout>

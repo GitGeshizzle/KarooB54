@@ -6,7 +6,9 @@ import io.github.gitgeshizzle.karoob54.data.LightInfoState
 import io.github.gitgeshizzle.karoob54.data.LightModeDataType
 import io.github.gitgeshizzle.karoob54.data.LightModeState
 import io.github.gitgeshizzle.karoob54.data.LightReadingsState
+import io.github.gitgeshizzle.karoob54.data.RuntimeBatteryDataType
 import io.github.gitgeshizzle.karoob54.data.RuntimeDataType
+import io.github.gitgeshizzle.karoob54.data.RuntimeModeDataType
 import io.github.gitgeshizzle.karoob54.data.TemperatureDataType
 import io.github.gitgeshizzle.karoob54.data.VoltageDataType
 import io.hammerhead.karooext.internal.Emitter
@@ -47,6 +49,8 @@ class B54Light(
             DataType.dataTypeId(extension, TemperatureDataType.TYPE_ID),
             DataType.dataTypeId(extension, CyclesDataType.TYPE_ID),
             DataType.dataTypeId(extension, LightModeDataType.TYPE_ID),
+            DataType.dataTypeId(extension, RuntimeBatteryDataType.TYPE_ID),
+            DataType.dataTypeId(extension, RuntimeModeDataType.TYPE_ID),
         ),
         "B54 ${name ?: address.takeLast(5)}",
     )
@@ -58,6 +62,10 @@ class B54Light(
         onBeamMode = { LightModeState.set(it) },
         onInfo = { LightInfoState.set(it) },
         onBattery = { LightReadingsState.setBattery(it) },
+        onRuntime = { LightReadingsState.setRuntime(it) },
+        onVoltage = { LightReadingsState.setVoltage(it) },
+        onTemperature = { LightReadingsState.setTemperature(it) },
+        onCycles = { LightReadingsState.setCycles(it) },
     )
 
     fun connect(emitter: Emitter<DeviceEvent>) {

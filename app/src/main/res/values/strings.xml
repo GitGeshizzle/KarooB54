@@ -21,6 +21,12 @@
     <string name="lightmode_name">B54 Light Mode</string>
     <string name="lightmode_description">Active beam mode (e.g. LO·STD, HI·PWR, DAY)</string>
 
+    <string name="runtime_battery_name">B54 Runtime + Battery</string>
+    <string name="runtime_battery_description" formatted="false">Remaining runtime, with the battery % below</string>
+
+    <string name="runtime_mode_name">B54 Runtime + Mode</string>
+    <string name="runtime_mode_description">Remaining runtime, with the active light mode below</string>
+
     <string name="reserve_alert_title">B54 reserve mode</string>
     <string name="reserve_alert_detail">Battery critical</string>
 

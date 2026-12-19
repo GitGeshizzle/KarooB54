@@ -30,6 +30,15 @@ class B54EventMapper(
     private val onInfo: (String) -> Unit = {},
     /** Invoked with the clamped battery % whenever a "$L" reply is decoded (default no-op). */
     private val onBattery: (Double) -> Unit = {},
+    /**
+     * Invoked with the active mode's runtime in minutes, or null when the mode changes (until
+     * the new mode's runtime arrives — e.g. charging reports none). Default no-op.
+     */
+    private val onRuntime: (Int?) -> Unit = {},
+    /** Invoked with voltage / temperature / cycles readings (default no-op). */
+    private val onVoltage: (Double) -> Unit = {},
+    private val onTemperature: (Int) -> Unit = {},
+    private val onCycles: (Int) -> Unit = {},
 ) {
 
     /** Last reported active beam mode — decides which $S value is the remaining runtime. */
@@ -47,6 +56,8 @@ class B54EventMapper(
                 )
             }
             is B54Protocol.Reading.BeamMode -> {
+                // The previous mode's runtime no longer applies.
+                if (reading.code != activeBeam) onRuntime(null)
                 activeBeam = reading.code
                 onBeamMode(reading.code)
                 emptyList()
@@ -57,14 +68,24 @@ class B54EventMapper(
             }
             is B54Protocol.Reading.RuntimeForMode ->
                 if (reading.modeCode == activeBeam) {
-                    // Emit as milliseconds so Karoo's native H:MM formatter renders it.
+                    onRuntime(reading.minutes)
+                    // Milliseconds, the Karoo's convention for durations.
                     listOf(dataPoint(RuntimeDataType.TYPE_ID, reading.minutes * 60_000.0))
                 } else {
                     emptyList()
                 }
-            is B54Protocol.Reading.Voltage -> listOf(dataPoint(VoltageDataType.TYPE_ID, reading.volts))
-            is B54Protocol.Reading.Temperature -> listOf(dataPoint(TemperatureDataType.TYPE_ID, reading.celsius.toDouble()))
-            is B54Protocol.Reading.Cycles -> listOf(dataPoint(CyclesDataType.TYPE_ID, reading.count.toDouble()))
+            is B54Protocol.Reading.Voltage -> {
+                onVoltage(reading.volts)
+                listOf(dataPoint(VoltageDataType.TYPE_ID, reading.volts))
+            }
+            is B54Protocol.Reading.Temperature -> {
+                onTemperature(reading.celsius)
+                listOf(dataPoint(TemperatureDataType.TYPE_ID, reading.celsius.toDouble()))
+            }
+            is B54Protocol.Reading.Cycles -> {
+                onCycles(reading.count)
+                listOf(dataPoint(CyclesDataType.TYPE_ID, reading.count.toDouble()))
+            }
         }
     }
 
