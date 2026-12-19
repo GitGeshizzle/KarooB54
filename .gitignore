@@ -8,7 +8,8 @@ build/
 *.aab
 *.ap_
 *.dex
-release/
+# Android Studio "Generate Signed APK" output (NOT src/release/, a source set)
+/app/release/
 captures/
 .externalNativeBuild/
 .cxx/
