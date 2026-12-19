@@ -34,9 +34,26 @@ class LightModeTest {
     }
 
     @Test
+    fun reserve_state_is_labelled() {
+        // The light falls back to "r" when the battery runs low, with its own long runtime.
+        assertEquals("RESERVE", LightMode.label("r"))
+    }
+
+    @Test
+    fun lowercase_states_are_not_confused_with_max_steps() {
+        // "c"/"p"/"h"/"l" are charge states (not LO·M3 / HI·M1 / HI·M5), "i"/"j"/"k" idle.
+        assertEquals("CHARGE", LightMode.label("c"))
+        assertEquals("CHARGE", LightMode.label("p"))
+        assertEquals("CHARGE", LightMode.label("h"))
+        assertEquals("CHARGE", LightMode.label("l"))
+        assertEquals("J", LightMode.label("j"))
+        assertFalse(LightMode.isDimmable("l"))
+        assertFalse(LightMode.isDimmable("r"))
+    }
+
+    @Test
     fun unmapped_codes_are_shown_raw_uppercased() {
-        // Standby/charge states we deliberately don't alias — surfaced raw for a first ride.
-        assertEquals("R", LightMode.label("r"))
+        // Standby/charge states we deliberately don't alias — surfaced raw for a ride.
         assertEquals("S", LightMode.label("s"))
     }
 

@@ -5,6 +5,7 @@ import io.github.gitgeshizzle.karoob54.data.CyclesDataType
 import io.github.gitgeshizzle.karoob54.data.LightInfoState
 import io.github.gitgeshizzle.karoob54.data.LightModeDataType
 import io.github.gitgeshizzle.karoob54.data.LightModeState
+import io.github.gitgeshizzle.karoob54.data.LightReadingsState
 import io.github.gitgeshizzle.karoob54.data.RuntimeDataType
 import io.github.gitgeshizzle.karoob54.data.TemperatureDataType
 import io.github.gitgeshizzle.karoob54.data.VoltageDataType
@@ -56,6 +57,7 @@ class B54Light(
         source.uid,
         onBeamMode = { LightModeState.set(it) },
         onInfo = { LightInfoState.set(it) },
+        onBattery = { LightReadingsState.setBattery(it) },
     )
 
     fun connect(emitter: Emitter<DeviceEvent>) {
@@ -78,6 +80,7 @@ class B54Light(
                                 delay(SEARCHING_DEBOUNCE_MS)
                                 LightModeState.set(null)
                                 LightInfoState.set(null)
+                                LightReadingsState.clear()
                                 emitter.onNext(OnConnectionStatus(ConnectionStatus.SEARCHING))
                             }
                         }
